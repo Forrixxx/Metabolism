@@ -1,0 +1,40 @@
+// ==========================================
+// MADE BY FORRIXXX
+// ==========================================
+
+OptionMenu "MetabolismOptionsMenu"
+{
+    Title "Metabolism Options"
+    
+    StaticText "HUD Settings"
+	Slider "Text Scale: ", "met_hud_scale", 1, 8, 1, 0
+    Slider "Thirst Text X Position: ", "wtr_hud_x", -2000, 2000, 5, 0
+    Slider "Thirst Text Y Position: ", "wtr_hud_y", -2000, 2000, 5, 0
+    
+	StaticText ""
+	
+	Slider "Hunger Text X Position: ", "brg_hud_x", -2000, 2000, 5, 0
+    Slider "Hunger Text Y Position: ", "brg_hud_y", -2000, 2000, 5, 0
+	
+    StaticText ""
+    
+    StaticText "Gameplay Settings"
+	Slider "Max Thirst Time: ", "wtr_max_thirst", 30, 1200, 10, 0
+    Slider "Max Water Bottle Capacity: ", "wtr_max_bottles", 1, 99, 1, 0
+    Slider "Health Restored by Water Bottle: ", "wtr_health_restore", 0, 100, 1, 0
+	
+	StaticText ""
+	
+	Slider "Max Hunger Time: ", "brg_max_hunger", 30, 1200, 10, 0
+    Slider "Max Burger Capacity: ", "brg_max_burgers", 1, 99, 1, 0
+    Slider "Health Restored by Burger: ", "brg_health_restore", 0, 100, 1, 0
+}
+
+AddOptionMenu "OptionsMenu"
+{
+    Submenu "Metabolism by Forrixxx", "MetabolismOptionsMenu"
+}
+
+// ==========================================
+// MADE BY FORRIXXX
+// ==========================================

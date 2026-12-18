@@ -1,0 +1,8 @@
+// ==========================================
+// MADE BY FORRIXXX
+// ==========================================
+
+version "4.10"
+
+#include "scripts/drinking.txt"
+#include "scripts/eating.txt"

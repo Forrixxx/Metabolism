@@ -1,0 +1,2 @@
+custom/drink    WTR
+custom/eat    BRG

@@ -1,0 +1,476 @@
+// ==========================================
+// MADE BY FORRIXXX
+// ==========================================
+
+// Core behavior & utility tokens
+
+class HungerTimer : Inventory
+{
+    Default
+    {
+        Inventory.MaxAmount 9999;
+        +INVENTORY.UNDROPPABLE;
+        -INVENTORY.INVBAR;
+    }
+}
+
+class EatingState : Inventory
+{
+    Default
+    {
+        Inventory.MaxAmount 140; 
+        +INVENTORY.UNDROPPABLE;
+        -INVENTORY.INVBAR;
+    }
+}
+
+// Food Items
+
+class FreshBurger : Inventory
+{
+    Default
+    {
+        Height 25;
+        Radius 8;
+        Inventory.MaxAmount 999;
+		Inventory.InterHubAmount 999;
+        Inventory.Icon "BRG1A0"; 
+        Inventory.PickupMessage "You picked up a fresh burger.";
+        +INVENTORY.INVBAR;  
+    }
+	
+    override bool TryPickup(in out Actor toucher)
+    {
+        let cvar = CVar.GetCVar("brg_max_burgers");
+        int maxBurgers = cvar ? cvar.GetInt() : 3;
+		
+        if (toucher && toucher.CountInv("FreshBurger") >= maxBurgers)
+        {
+            return false;
+        }
+        return Super.TryPickup(toucher);
+    }
+	
+    override bool Use(bool signup)
+    {
+        if (Owner && !Owner.FindInventory("EatingState") && !Owner.FindInventory("DrinkingState"))
+        {
+            Owner.GiveInventory("EatingState", 140);
+            let healCVar = CVar.GetCVar("brg_health_restore");
+            int healAmount = healCVar ? healCVar.GetInt() : 15;
+			
+            Owner.GiveBody(healAmount);
+            let cvar = CVar.GetCVar("brg_max_burgers");
+            int maxBurgers = cvar ? cvar.GetInt() : 3;
+			
+            if (Owner.CountInv("HalfBurger") < maxBurgers)
+            {
+                Owner.GiveInventory("HalfBurger", 1);
+            }
+            let timer = HungerTimer(Owner.FindInventory("HungerTimer"));
+			
+            if (timer) 
+            {
+                let hungerCVar = CVar.GetCVar("brg_max_hunger", Owner.player);
+                int maxHunger = hungerCVar ? hungerCVar.GetInt() : 240;
+                timer.Amount = maxHunger;
+            }
+            return true; 
+        }
+        return false;
+    }
+    States
+    {
+    Spawn:
+        BRG1 A -1;
+        Stop;
+    }
+}
+
+class HalfBurger : Inventory
+{
+    Default
+    {
+        Height 25;
+        Radius 8;
+        Inventory.MaxAmount 999;
+		Inventory.InterHubAmount 999;
+        Inventory.Icon "BRG2A0";
+        +INVENTORY.INVBAR;
+    }
+	
+    override bool TryPickup(in out Actor toucher)
+    {
+        let cvar = CVar.GetCVar("brg_max_burgers");
+        int maxBurgers = cvar ? cvar.GetInt() : 3;
+		
+        if (toucher && toucher.CountInv("HalfBurger") >= maxBurgers)
+        {
+            return false;
+        }
+		
+        return Super.TryPickup(toucher);
+    }
+    override bool Use(bool signup)
+    {
+        if (Owner && !Owner.FindInventory("EatingState") && !Owner.FindInventory("DrinkingState"))
+        {
+            Owner.GiveInventory("EatingState", 140);
+            let healCVar = CVar.GetCVar("brg_health_restore");
+            int healAmount = healCVar ? healCVar.GetInt() : 15;
+            Owner.GiveBody(healAmount);
+            let cvar = CVar.GetCVar("brg_max_burgers");
+            int maxBurgers = cvar ? cvar.GetInt() : 3;
+			
+            if (Owner.CountInv("BurgerBun") < maxBurgers)
+            {
+                Owner.GiveInventory("BurgerBun", 1);
+            }
+			
+            let timer = HungerTimer(Owner.FindInventory("HungerTimer"));
+            if (timer) 
+            {
+				let hungerCVar = CVar.GetCVar("brg_max_hunger", Owner.player);
+                int maxHunger = hungerCVar ? hungerCVar.GetInt() : 240;
+                timer.Amount = maxHunger;
+            }
+            return true;
+        }
+        return false;
+    }
+    States
+    {
+    Spawn:
+        BRG2 A -1;
+        Stop;
+    }
+}
+
+// Projectiles & throwing logic
+
+class ThrownBurgerBun : CustomInventory
+{
+    private bool hasHit;
+    Default
+    {
+        Height 16;
+        Radius 8;
+        Gravity 0.8;
+        -NOGRAVITY;
+        +DROPPED;
+        +SPECIAL;
+        Inventory.PickupMessage "You picked up a burger bun.";
+    }
+	
+    override void Tick()
+    {
+        Super.Tick();
+        if (!hasHit && vel.Length() > 5.0)
+        {
+            BlockThingsIterator it = BlockThingsIterator.Create(self, Radius + 4);
+            while (it.Next())
+            {
+                Actor mo = it.thing;
+                if (!mo || mo == self || mo == target || !mo.bShootable || mo.Health <= 0)
+                {
+                    continue;
+                }
+                if (Distance3D(mo) <= (Radius + mo.Radius))
+                {
+                    mo.DamageMobj(self, target, 1, 'Melee', DMG_THRUSTLESS | DMG_NO_ARMOR);
+                    hasHit = true;
+                    vel *= 0.1;
+                    break;
+                }
+            }
+        }
+    }
+	
+    override bool TryPickup(in out Actor toucher)
+    {
+        if (toucher && toucher.player && vel.Length() < 2.0)
+        {
+            let maxCVar = CVar.GetCVar("brg_max_burgers");
+            int maxBurgers = maxCVar ? maxCVar.GetInt() : 3;
+			
+            if (toucher.CountInv("BurgerBun") < maxBurgers)
+            {
+                let bun = toucher.GiveInventory("BurgerBun", 1);
+                if (bun)
+                {
+                    PrintPickupMessage(toucher.player.mo.CheckLocalView(), PickupMessage());
+                    toucher.A_StartSound("misc/p_pkup", CHAN_ITEM);
+                    Destroy();
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+	
+    States
+    {
+    Spawn:
+        BRG3 A 1;
+        Loop;
+    }
+}
+
+class BurgerBun : Inventory
+{
+    Default
+    {
+        Height 25;
+        Radius 8;
+        Inventory.MaxAmount 999;
+		Inventory.InterHubAmount 999;
+        Inventory.Icon "BRG3A0";
+        +INVENTORY.INVBAR;
+    }
+	
+    override bool TryPickup(in out Actor toucher)
+    {
+        let cvar = CVar.GetCVar("brg_max_burgers");
+        int maxBurgers = cvar ? cvar.GetInt() : 3;
+        if (toucher && toucher.CountInv("BurgerBun") >= maxBurgers)
+        {
+            return false;
+        }
+        return Super.TryPickup(toucher);
+    }
+	
+    override bool Use(bool signup)
+    {
+        if (Owner)
+        {
+            double angle = Owner.angle;
+            double pitch = Owner.pitch;
+            Vector3 spawnPos = Owner.Vec3Offset(cos(angle) * 24, sin(angle) * 24, Owner.Height * 0.5 - sin(pitch) * 16);
+            let bun = ThrownBurgerBun(Owner.Spawn("ThrownBurgerBun", spawnPos, ALLOW_REPLACE));
+            if (bun)
+            {
+                bun.target = Owner;
+                bun.angle = angle;
+                double speedXZ = 14.0 * cos(-pitch);
+                double speedY = 14.0 * sin(-pitch) + 5.0;
+                bun.vel.x = cos(angle) * speedXZ + Owner.vel.x;
+                bun.vel.y = sin(angle) * speedXZ + Owner.vel.y;
+                bun.vel.z = speedY + Owner.vel.z;
+                Owner.A_StartSound("weapons/grenth", CHAN_WEAPON);
+                return true;
+            }
+        }
+        return false;
+    }
+	
+    States
+    {
+    Spawn:
+        BRG3 A -1;
+        Stop;
+    }
+}
+
+// Weapon states & animation locks
+
+class EatingWeapon : Weapon
+{
+    Default
+    {
+        +INVENTORY.UNDROPPABLE;
+    }
+	
+    States
+    {
+    Select:
+        TNT1 A 0 A_Raise(999);
+        Loop;
+    Deselect:
+        TNT1 A 0 A_Lower(999);
+        Loop;
+    Ready:
+        TNT1 A 1 A_WeaponReady(WRF_NOFIRE | WRF_NOSWITCH);
+        Loop;
+    Fire:
+    AltFire:
+        TNT1 A 1;
+        Fail;
+    }
+}
+
+// Gameworld loop & tick management
+
+class BurgerStarterHandler : EventHandler
+{
+    private int tickCounter;
+    private ui HUDFont drawFont;
+    private Weapon oldWeapons[MAXPLAYERS];
+    private int lastMaxHunger;
+	
+    override void CheckReplacement(ReplaceEvent e)
+    {
+        if (e.Replacee == 'ArmorBonus')
+        {
+            e.Replacement = 'FreshBurger';
+        }
+    }
+	
+    override void WorldThingSpawned(WorldEvent e)
+    {
+        let player = PlayerPawn(e.Thing);
+        if (player)
+        {
+            if (player.CountInv("FreshBurger") == 0 && player.CountInv("HalfBurger") == 0 && player.CountInv("BurgerBun") == 0)
+            {
+                player.GiveInventory("FreshBurger", 1);
+            }
+            if (player.CountInv("HungerTimer") == 0)
+            {
+                let hungerCVar = CVar.GetCVar("brg_max_hunger");
+                int maxHunger = hungerCVar ? hungerCVar.GetInt() : 240;
+                player.GiveInventory("HungerTimer", maxHunger);
+            }
+        }
+    }
+
+    override void WorldTick()
+    {
+        for (int i = 0; i < MAXPLAYERS; i++)
+        {
+            if (!playeringame[i]) continue;
+            let player = players[i].mo;
+            if (!player || player.Health <= 0 || !player.player) continue;
+            let eat = player.FindInventory("EatingState");
+			
+            if (eat)
+            {
+                if (eat.Amount == 140)
+                {
+                    oldWeapons[i] = player.player.ReadyWeapon;
+                    player.GiveInventory("EatingWeapon", 1);
+                    player.player.PendingWeapon = Weapon(player.FindInventory("EatingWeapon"));
+                }
+                eat.Amount--;
+				
+                if (eat.Amount == 135) 
+                {
+                    player.A_StartSound("custom/eat", CHAN_BODY, CHANF_DEFAULT, 1.0, ATTN_NORM);
+                }
+				
+                if (eat.Amount <= 0)
+                {
+                    player.TakeInventory("EatingState", 1);
+					
+                    if (oldWeapons[i] && player.FindInventory(oldWeapons[i].GetClass()))
+                    {
+                        player.player.PendingWeapon = oldWeapons[i];
+                    }
+                    else
+                    {
+                        player.player.PendingWeapon = null;
+                    }
+                    player.TakeInventory("EatingWeapon", 1);
+                    oldWeapons[i] = null;
+                }
+            }
+        }
+		
+        let checkCVar = CVar.GetCVar("brg_max_hunger", players[consoleplayer]);
+        int currentMaxSetting = checkCVar ? checkCVar.GetInt() : 240;
+
+        if (lastMaxHunger == 0)
+        {
+            lastMaxHunger = currentMaxSetting;
+        }
+
+        if (currentMaxSetting != lastMaxHunger)
+        {
+            for (int i = 0; i < MAXPLAYERS; i++)
+            {
+                if (!playeringame[i]) continue;
+                let player = players[i].mo;
+                if (!player || player.Health <= 0) continue;
+                
+                let timer = HungerTimer(player.FindInventory("HungerTimer"));
+                if (timer)
+                {
+                    if (currentMaxSetting > lastMaxHunger || timer.Amount > currentMaxSetting)
+                    {
+                        timer.Amount = currentMaxSetting;
+                    }
+                }
+            }
+            lastMaxHunger = currentMaxSetting;
+        }
+
+        tickCounter++;
+        if (tickCounter < 35) return;
+        tickCounter = 0;
+		
+        for (int i = 0; i < MAXPLAYERS; i++)
+        {
+            if (!playeringame[i]) continue;
+            let player = players[i].mo;
+            if (!player || player.Health <= 0) continue;
+			
+            let hungerCVar = CVar.GetCVar("brg_max_hunger", players[i]);
+            int pMaxHunger = hungerCVar ? hungerCVar.GetInt() : 240;
+			
+            let timer = HungerTimer(player.FindInventory("HungerTimer"));
+            if (timer)
+            {
+                if (timer.Amount > 0)
+                {
+                    timer.Amount--;
+                }
+                else
+                {
+                    player.DamageMobj(null, null, 1, 'Slime', DMG_NO_ARMOR);
+                }
+
+                if (timer.Amount > pMaxHunger)
+                {
+                    timer.Amount = pMaxHunger;
+                }
+            }
+        }
+    }
+	
+	// HUD rendering & on-screen overlays
+	
+    override void RenderOverlay(RenderEvent e)
+    {
+        if (automapactive) return;
+        let player = players[consoleplayer].mo;
+        if (!player || player.Health <= 0) return;
+        let timer = HungerTimer(player.FindInventory("HungerTimer"));
+        int hungerVal = timer ? timer.Amount : 240;
+		
+        if (!drawFont)
+        {
+            Font consoleFont = Font.GetFont('ConFont');
+            drawFont = HUDFont.Create(consoleFont ? consoleFont : smallfont);
+        }
+		
+        int textColor = Font.CR_WHITE;
+        string hungerText = String.Format("Hunger: %d", hungerVal);
+        
+        let cvarX = CVar.GetCVar("brg_hud_x", players[consoleplayer]);
+        let cvarY = CVar.GetCVar("brg_hud_y", players[consoleplayer]);
+		
+        let cvarScale = CVar.GetCVar("met_hud_scale", players[consoleplayer]);
+        int textScale = cvarScale ? cvarScale.GetInt() : 2;
+
+        int posX = cvarX ? cvarX.GetInt() : 10;
+        int posY = cvarY ? cvarY.GetInt() : 10;
+        
+        int virtualWidth = 320 * textScale;
+        int virtualHeight = 200 * textScale;
+        
+		screen.DrawText(drawFont.mFont, textColor, posX, posY, hungerText, DTA_KeepRatio, true, DTA_VirtualWidth, virtualWidth, DTA_VirtualHeight, virtualHeight);
+	}
+}
+
+// ==========================================
+// MADE BY FORRIXXX
+// ==========================================

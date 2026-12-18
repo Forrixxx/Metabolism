@@ -1,0 +1,23 @@
+// ==========================================
+// MADE BY FORRIXXX
+// ==========================================
+
+user int met_hud_scale = 4;
+
+user int wtr_hud_x = 5;
+user int wtr_hud_y = 20;
+
+server int wtr_max_bottles = 3;
+server int wtr_health_restore = 15;
+server int wtr_max_thirst = 120;
+
+user int brg_hud_x = 5; 
+user int brg_hud_y = 5;
+
+server int brg_max_burgers = 3;
+server int brg_health_restore = 15;
+server int brg_max_hunger = 240;
+
+// ==========================================
+// MADE BY FORRIXXX
+// ==========================================
