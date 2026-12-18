@@ -2,7 +2,7 @@ Youâ€™re a badass warrior, but on top of satisfying your thirst for blood, youâ€
 
 Once your survival timers hit zero, your health will slowly start ticking down. Every food item and water bottle has two charges (bites/sips). Once consumed, you can throw away the empty bottles and leftovers.
 
-Here is a mod showcase video on my YouTube channel: https://www.youtube.com/watch?v=9HShpDA0rkQ
+[Here is a mod showcase video on my YouTube channel.](https://www.youtube.com/watch?v=9HShpDA0rkQ)
 
 Through the settings menu, you can customize the UI timer positions, adjust the maximum timer duration (to scale the difficulty up or down), tweak how much health food and water restore, and set the inventory limit for items carried over. The mod runs flawlessly in Heretic and Hexen as well, replacing blue healing vials with water and food at a 70/30 ratio.
 
